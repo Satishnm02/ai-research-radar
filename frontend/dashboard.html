@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Radar AI — Intelligence Console</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    /* ── User dropdown in topbar ── */
+    .user-menu-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .user-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: rgba(0,212,255,0.12);
+      border: 1px solid rgba(0,212,255,0.3);
+      display: flex; align-items: center; justify-content: center;
+      color: #00d4ff; font-size: 14px;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .user-avatar:hover { border-color: rgba(0,212,255,0.6); }
+    .user-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+
+    .user-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      background: #0a1628;
+      border: 1px solid rgba(0,212,255,0.15);
+      border-radius: 12px;
+      padding: 8px;
+      min-width: 200px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      z-index: 1000;
+      animation: dropIn 0.15s ease-out;
+    }
+    @keyframes dropIn {
+      from { opacity:0; transform:translateY(-6px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .user-dropdown.open { display: block; }
+
+    .user-dropdown-header {
+      padding: 10px 12px 12px;
+      border-bottom: 1px solid rgba(0,212,255,0.08);
+      margin-bottom: 6px;
+    }
+    .user-dropdown-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-dropdown-email {
+      font-size: 10px;
+      color: #475569;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .user-dropdown-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+      font-family: inherit;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .user-dropdown-item:hover { background: rgba(0,212,255,0.08); color: #e2e8f0; }
+    .user-dropdown-item.danger:hover { background: rgba(239,68,68,0.08); color: #ef4444; }
+  </style>
+</head>
+<body>
+
+<!-- AUTH GUARD — redirects to index.html if not logged in -->
+<script>
+(function() {
+  try {
+    const user = JSON.parse(localStorage.getItem('rr_user'));
+    if (!user || !user.email) {
+      window.location.href = 'index.html';
+    }
+  } catch(e) {
+    window.location.href = 'index.html';
+  }
+})();
+</script>
+
+<div class="dash-layout">
+
+  <!-- TICKER -->
+  <div class="ticker-wrap">
+    <span class="ticker-label">LIVE FEED</span>
+    <div class="ticker-track">
+      <span class="ticker-inner">
+        🔬 Quantum battery +340% energy density — Nature Energy 2024 &nbsp;·&nbsp;
+        ⚡ Semiconductor cooling: 10x dissipation — MIT &nbsp;·&nbsp;
+        🧬 AlphaFold 3: 94% drug-protein accuracy &nbsp;·&nbsp;
+        🚀 Fusion ignition 3.2s sustained — NIF &nbsp;·&nbsp;
+        🧠 Neuromorphic chip = human-brain efficiency — IBM &nbsp;·&nbsp;
+        🔋 Solid-state battery: 4-minute charge — QuantumScape &nbsp;·&nbsp;
+        🤖 Humanoid learns factory tasks in 2h — Figure AI
+      </span>
+    </div>
+    <div style="padding:0 16px"><span class="badge-dot"></span></div>
+  </div>
+
+  <div class="dash-body">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-logo">◎ RADAR AI</div>
+
+      <!-- Sidebar user info -->
+      <div id="sidebarUser" style="padding:12px 8px 16px;border-bottom:1px solid rgba(0,212,255,0.08);margin-bottom:4px;display:flex;align-items:center;gap:10px">
+        <div id="sidebarAvatarSmall" style="width:32px;height:32px;border-radius:50%;background:rgba(0,212,255,0.12);border:1px solid rgba(0,212,255,0.25);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;overflow:hidden">
+          👤
+        </div>
+        <div style="min-width:0">
+          <div id="sidebarUserName" style="font-size:11px;font-weight:600;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+          <div id="sidebarUserEmail" style="font-size:9px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        </div>
+      </div>
+
+      <nav id="sidebarNav"></nav>
+
+      <!-- Recent searches in sidebar -->
+      <div style="padding:12px 8px 4px;border-top:1px solid rgba(0,212,255,0.08);margin-top:8px">
+        <div style="font-family:'Orbitron',sans-serif;font-size:9px;color:#334155;letter-spacing:0.2em;padding:4px 4px 8px">RECENT SEARCHES</div>
+        <div id="historyList"></div>
+      </div>
+
+      <!-- Sign out button in sidebar -->
+      <div style="padding:12px 8px;border-top:1px solid rgba(0,212,255,0.08);margin-top:8px">
+        <button onclick="signOut()" style="width:100%;padding:9px;background:none;border:1px solid rgba(239,68,68,0.2);border-radius:8px;color:#64748b;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:0.15em;cursor:pointer;transition:all 0.2s"
+                onmouseover="this.style.borderColor='rgba(239,68,68,0.5)';this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.05)'"
+                onmouseout="this.style.borderColor='rgba(239,68,68,0.2)';this.style.color='#64748b';this.style.background='none'">
+          🚪 SIGN OUT
+        </button>
+      </div>
+
+      <div class="sidebar-status">
+        <span class="status-dot"></span>
+        All systems live
+      </div>
+    </aside>
+
+    <!-- MAIN COLUMN -->
+    <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+
+      <!-- TOPBAR -->
+      <div class="topbar">
+        <div class="topbar-left">
+          <span style="font-size:18px">⚙️</span>
+          <div>
+            <div class="topbar-title">INTELLIGENCE CONSOLE</div>
+            <div class="topbar-query" id="topbarQuery">Enter a query to begin analysis</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="live-badge">
+            <span class="badge-dot"></span>
+            GROQ LIVE
+          </div>
+          <div id="notifBell" onclick="switchTab('notifications')"
+               style="cursor:pointer;font-size:16px;position:relative;user-select:none"
+               title="Notifications">🔔</div>
+          <button class="theme-toggle btn btn-outline"
+                  onclick="DarkMode.toggle()"
+                  style="padding:6px 14px;font-size:10px">☀️ LIGHT MODE</button>
+
+          <!-- User menu -->
+          <div class="user-menu-wrap" id="userMenuWrap">
+            <div class="user-avatar" id="topbarAvatar" onclick="toggleUserMenu()">👤</div>
+            <div class="user-dropdown" id="userDropdown">
+              <div class="user-dropdown-header">
+                <div class="user-dropdown-name" id="dropdownName">Loading...</div>
+                <div class="user-dropdown-email" id="dropdownEmail"></div>
+              </div>
+              <button class="user-dropdown-item" onclick="switchTab('saved-reports');toggleUserMenu()">
+                💾 Saved Reports
+              </button>
+              <button class="user-dropdown-item" onclick="switchTab('search-history');toggleUserMenu()">
+                🕐 Search History
+              </button>
+              <button class="user-dropdown-item" onclick="switchTab('notifications');toggleUserMenu()">
+                🔔 Notifications
+              </button>
+              <button class="user-dropdown-item danger" onclick="signOut()">
+                🚪 Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENT AREA -->
+      <main class="dash-main" id="dashMain">
+        <!-- Filled by dashboard.js -->
+      </main>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Feature modules (load before dashboard.js) ── -->
+<script src="js/features/dark-mode.js"></script>
+<script src="js/features/search-history.js"></script>
+<script src="js/features/saved-reports.js"></script>
+<script src="js/features/notifications.js"></script>
+<script src="js/features/pdf-export.js"></script>
+<script src="js/features/radar-chart.js"></script>
+<script src="js/features/momentum-chart.js"></script>
+<script src="js/features/trend-velocity.js"></script>
+<script src="js/features/citation-graph.js"></script>
+<script src="js/features/research-gaps.js"></script>
+<script src="js/features/multi-query.js"></script>
+<script src="js/features/author-intel.js"></script>
+<script src="js/features/world-map.js"></script>
+<script src="js/features/timeline-scrubber.js"></script>
+<!-- ── Main dashboard controller ── -->
+<script src="js/dashboard.js"></script>
+
+<script>
+/* ================================================================
+   AUTH UI — dashboard.html
+   Loads user info into topbar + sidebar, handles sign out
+================================================================ */
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+  const wrap = document.getElementById('userMenuWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('userDropdown').classList.remove('open');
+  }
+});
+
+function toggleUserMenu() {
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+
+function signOut() {
+  localStorage.removeItem('rr_user');
+  window.location.href = 'index.html';
+}
+
+// Populate user info from localStorage
+(function initUserUI() {
+  try {
+    const user = JSON.parse(localStorage.getItem('rr_user'));
+    if (!user) return;
+
+    // Topbar avatar
+    const avatar = document.getElementById('topbarAvatar');
+    if (user.photo) {
+      avatar.innerHTML = `<img src="${user.photo}" alt="${user.name}" />`;
+    } else {
+      // Initials fallback
+      const initials = (user.name || user.email || '?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+      avatar.innerHTML = `<span style="font-family:'Orbitron',sans-serif;font-size:10px;color:#00d4ff">${initials}</span>`;
+      avatar.style.background = 'rgba(0,212,255,0.1)';
+    }
+
+    // Dropdown
+    document.getElementById('dropdownName').textContent  = user.name  || 'Researcher';
+    document.getElementById('dropdownEmail').textContent = user.email || '';
+
+    // Sidebar
+    const sbName  = document.getElementById('sidebarUserName');
+    const sbEmail = document.getElementById('sidebarUserEmail');
+    const sbAvatar = document.getElementById('sidebarAvatarSmall');
+    if (sbName)  sbName.textContent  = user.name  || 'Researcher';
+    if (sbEmail) sbEmail.textContent = user.email || '';
+    if (sbAvatar && user.photo) {
+      sbAvatar.innerHTML = `<img src="${user.photo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" />`;
+    } else if (sbAvatar) {
+      const initials = (user.name || '?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+      sbAvatar.innerHTML = `<span style="font-family:'Orbitron',sans-serif;font-size:10px;color:#00d4ff">${initials}</span>`;
+    }
+  } catch(e) {
+    console.warn('Auth UI init error:', e);
+  }
+})();
+</script>
+</body>
+</html>

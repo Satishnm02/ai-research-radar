@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Radar AI — Mission Control for Global Innovation</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    /* ── AUTH OVERLAY ── */
+    #authOverlay {
+      display: none;
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(2,11,24,0.97);
+      backdrop-filter: blur(12px);
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+    }
+    #authOverlay.show { display: flex; }
+
+    .auth-box {
+      background: linear-gradient(135deg, rgba(10,22,40,0.97), rgba(5,15,30,0.99));
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: 20px;
+      padding: 48px 44px 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 0 60px rgba(0,212,255,0.08), 0 0 120px rgba(191,0,255,0.04);
+      animation: authIn 0.4s ease-out;
+    }
+    @keyframes authIn {
+      from { opacity:0; transform:translateY(20px) scale(0.97); }
+      to   { opacity:1; transform:translateY(0) scale(1); }
+    }
+    .auth-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      color: #00d4ff;
+      letter-spacing: 0.3em;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .auth-logo span { font-size: 22px; display: block; margin-bottom: 4px; }
+    .auth-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .auth-sub {
+      font-size: 11px;
+      color: #475569;
+      text-align: center;
+      margin-bottom: 32px;
+      letter-spacing: 0.08em;
+    }
+    .btn-google {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 13px 20px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.1s;
+      margin-bottom: 20px;
+    }
+    .btn-google:hover {
+      background: rgba(255,255,255,0.09);
+      border-color: rgba(255,255,255,0.25);
+      transform: translateY(-1px);
+    }
+    .btn-google svg { width:20px; height:20px; flex-shrink:0; }
+    .auth-divider {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content:''; flex:1; height:1px; background:rgba(255,255,255,0.08);
+    }
+    .auth-divider span { font-size:11px; color:#334155; letter-spacing:0.1em; }
+    .auth-tabs {
+      display:flex; gap:4px; background:rgba(0,0,0,0.3);
+      border-radius:8px; padding:4px; margin-bottom:20px;
+    }
+    .auth-tab {
+      flex:1; padding:8px; text-align:center;
+      font-size:11px; font-family:'Orbitron',sans-serif; letter-spacing:0.15em;
+      color:#475569; cursor:pointer; border-radius:6px;
+      transition:all 0.2s; border:none; background:transparent;
+    }
+    .auth-tab.active {
+      background:rgba(0,212,255,0.12); color:#00d4ff;
+      border:1px solid rgba(0,212,255,0.2);
+    }
+    .auth-field { margin-bottom:14px; }
+    .auth-field label {
+      display:block; font-size:10px; font-family:'Orbitron',sans-serif;
+      letter-spacing:0.15em; color:#475569; margin-bottom:6px;
+    }
+    .auth-field input {
+      width:100%; padding:11px 14px;
+      background:rgba(0,0,0,0.3); border:1px solid rgba(0,212,255,0.12);
+      border-radius:8px; color:#e2e8f0;
+      font-family:'Inter',sans-serif; font-size:13px;
+      outline:none; transition:border-color 0.2s;
+    }
+    .auth-field input:focus { border-color:rgba(0,212,255,0.4); }
+    .auth-field input::placeholder { color:#334155; }
+    .btn-auth-submit {
+      width:100%; padding:13px;
+      background:linear-gradient(135deg,rgba(0,212,255,0.15),rgba(191,0,255,0.15));
+      border:1px solid rgba(0,212,255,0.3); border-radius:10px;
+      color:#00d4ff; font-family:'Orbitron',sans-serif;
+      font-size:11px; letter-spacing:0.2em;
+      cursor:pointer; transition:all 0.2s; margin-top:4px;
+    }
+    .btn-auth-submit:hover {
+      background:linear-gradient(135deg,rgba(0,212,255,0.25),rgba(191,0,255,0.25));
+      border-color:rgba(0,212,255,0.5); transform:translateY(-1px);
+    }
+    .auth-error   { font-size:11px; color:#ef4444; text-align:center; margin-top:12px; min-height:16px; }
+    .auth-success { font-size:11px; color:#00ff88; text-align:center; margin-top:12px; min-height:16px; }
+    .auth-footer-note { font-size:10px; color:#334155; text-align:center; margin-top:20px; line-height:1.6; }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ AUTH OVERLAY ═══════════════════════════ -->
+<div id="authOverlay" class="show">
+  <div class="auth-box">
+    <div class="auth-logo"><span>◎</span>RESEARCH RADAR AI</div>
+    <div class="auth-title">Intelligence Console</div>
+    <div class="auth-sub">MISSION CONTROL FOR GLOBAL INNOVATION</div>
+
+    <button class="btn-google" onclick="handleGoogleSignIn()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+      </svg>
+      Continue with Google
+    </button>
+
+    <div class="auth-divider"><span>OR</span></div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabSignin" onclick="switchAuthTab('signin')">SIGN IN</button>
+      <button class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">SIGN UP</button>
+    </div>
+
+    <!-- Sign In -->
+    <div id="formSignin">
+      <div class="auth-field">
+        <label>EMAIL</label>
+        <input type="email" id="siEmail" placeholder="you@example.com" />
+      </div>
+      <div class="auth-field">
+        <label>PASSWORD</label>
+        <input type="password" id="siPassword" placeholder="••••••••"
+               onkeydown="if(event.key==='Enter') handleEmailSignIn()" />
+      </div>
+      <button class="btn-auth-submit" onclick="handleEmailSignIn()">ACCESS INTELLIGENCE ENGINE →</button>
+    </div>
+
+    <!-- Sign Up -->
+    <div id="formSignup" style="display:none">
+      <div class="auth-field">
+        <label>FULL NAME</label>
+        <input type="text" id="suName" placeholder="Your Name" />
+      </div>
+      <div class="auth-field">
+        <label>EMAIL</label>
+        <input type="email" id="suEmail" placeholder="you@example.com" />
+      </div>
+      <div class="auth-field">
+        <label>PASSWORD</label>
+        <input type="password" id="suPassword" placeholder="Min 6 characters"
+               onkeydown="if(event.key==='Enter') handleEmailSignUp()" />
+      </div>
+      <button class="btn-auth-submit" onclick="handleEmailSignUp()">CREATE ACCOUNT →</button>
+    </div>
+
+    <div class="auth-error" id="authError"></div>
+    <div class="auth-success" id="authSuccess"></div>
+    <div class="auth-footer-note">By signing in you agree to our Terms of Service.<br>Your data is never shared or sold.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ MAIN CONTENT ═══════════════════════════ -->
+<div id="mainContent" style="display:none">
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">◎</div>
+    RESEARCH RADAR AI
+  </div>
+  <div class="nav-links">
+    <a href="#problem">Problem</a>
+    <a href="#how">How It Works</a>
+    <a href="#features">Features</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div id="navUserInfo" style="display:none;align-items:center;gap:8px">
+      <img id="navUserPhoto" src="" alt="" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,212,255,0.3);display:none" />
+      <span id="navUserName" style="font-size:12px;color:#94a3b8;font-family:'Orbitron',sans-serif;letter-spacing:0.1em"></span>
+    </div>
+    <a href="dashboard.html" class="btn btn-cyan">Launch App</a>
+    <button onclick="handleSignOut()" style="background:none;border:1px solid rgba(255,255,255,0.12);color:#64748b;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:10px;font-family:'Orbitron',sans-serif;letter-spacing:0.1em;transition:all 0.2s"
+            onmouseover="this.style.borderColor='rgba(239,68,68,0.4)';this.style.color='#ef4444'"
+            onmouseout="this.style.borderColor='rgba(255,255,255,0.12)';this.style.color='#64748b'">SIGN OUT</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero grid-bg">
+  <div class="hero-glow-1"></div>
+  <div class="hero-glow-2"></div>
+  <div class="radar-rings" id="radarRings"></div>
+  <div style="position:relative;z-index:10;width:100%">
+    <div class="hero-badge" style="margin:0 auto 32px;animation:fadeInUp 0.7s ease-out">
+      <span class="badge-dot"></span>
+      MISSION CONTROL FOR GLOBAL INNOVATION
+    </div>
+    <h1 class="hero-title" style="animation:fadeInUp 0.7s 0.15s ease-out both">
+      <span style="color:#fff">See Where Technology</span><br>
+      <span class="grad">Is Heading Before</span><br>
+      <span style="color:#fff">The World Notices</span>
+    </h1>
+    <p class="hero-sub" style="animation:fadeInUp 0.7s 0.3s ease-out both">
+      Research Radar AI transforms millions of scientific papers into
+      <span class="c">strategic intelligence</span>,
+      <span class="p">breakthrough forecasts</span>, and
+      <span class="g">innovation opportunities</span>.
+    </p>
+    <div class="hero-btns" style="animation:fadeInUp 0.7s 0.45s ease-out both">
+      <a href="dashboard.html" class="btn btn-cyan" style="font-size:13px;padding:14px 32px">🚀 Launch Intelligence Engine</a>
+      <a href="dashboard.html" class="btn btn-outline" style="font-size:13px;padding:14px 32px">Explore Future Trends</a>
+    </div>
+    <div class="hero-stats" style="animation:fadeInUp 0.7s 0.6s ease-out both">
+      <div class="stat-item"><span class="stat-value neon-cyan">50M+</span><span class="stat-label">Papers Indexed</span></div>
+      <div class="stat-item"><span class="stat-value neon-purple">4</span><span class="stat-label">Research Sources</span></div>
+      <div class="stat-item"><span class="stat-value neon-green">Real-Time</span><span class="stat-label">AI Synthesis</span></div>
+      <div class="stat-item"><span class="stat-value" style="color:#fbbf24">Groq</span><span class="stat-label">Powered LLaMA 3.3</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE TICKER -->
+<div class="ticker-wrap">
+  <span class="ticker-label">LIVE FEED</span>
+  <div class="ticker-track">
+    <span class="ticker-inner">
+      🔬 Quantum battery energy density +340% — Nature Energy 2024 &nbsp;·&nbsp;
+      ⚡ Semiconductor cooling: 10x heat dissipation — MIT &nbsp;·&nbsp;
+      🧬 AlphaFold 3 predicts drug-protein interactions with 94% accuracy &nbsp;·&nbsp;
+      🚀 Fusion ignition sustained for 3.2 seconds — NIF Lab &nbsp;·&nbsp;
+      🧠 Neuromorphic chip achieves human-brain efficiency — IBM Research &nbsp;·&nbsp;
+      💊 mRNA cancer vaccine enters Phase III — BioNTech &nbsp;·&nbsp;
+      🔋 Solid-state battery charges in 4 minutes — QuantumScape &nbsp;·&nbsp;
+      🤖 Humanoid robot learns factory tasks in 2 hours — Figure AI &nbsp;·&nbsp;
+      ⚛️ Room-temperature superconductor claims replicated — Seoul Nat'l Univ
+    </span>
+  </div>
+  <div style="padding:0 16px"><span class="badge-dot"></span></div>
+</div>
+
+<!-- PROBLEM -->
+<section class="section" id="problem" style="background:rgba(5,10,20,0.4)">
+  <div class="section-inner">
+    <p class="section-label" style="color:#ef4444;text-align:center">THE PROBLEM</p>
+    <h2 class="section-title">Science moves fast.<br><span style="color:#ef4444">Decision-makers move blind.</span></h2>
+    <div class="grid-4">
+      <div class="problem-card glass-purple"><div class="problem-icon">🔍</div><div class="problem-title">Information Overload</div><div class="problem-desc">5,000+ papers published daily. Impossible to track manually across domains.</div></div>
+      <div class="problem-card glass-purple"><div class="problem-icon">⏰</div><div class="problem-title">Delayed Insights</div><div class="problem-desc">By the time you read about a breakthrough, competitors already moved.</div></div>
+      <div class="problem-card glass-purple"><div class="problem-icon">💸</div><div class="problem-title">Missed Opportunities</div><div class="problem-desc">Billion-dollar startup ideas buried deep inside academic abstracts.</div></div>
+      <div class="problem-card glass-purple"><div class="problem-icon">📡</div><div class="problem-title">No Signal from Noise</div><div class="problem-desc">No tool connects contradictions, clusters trends, and flags commercial potential.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" id="how">
+  <div class="section-inner">
+    <p class="section-label neon-cyan" style="text-align:center">HOW IT WORKS</p>
+    <h2 class="section-title">From Raw Papers to <span class="neon-cyan">Strategic Intelligence</span></h2>
+    <div class="grid-4">
+      <div class="step-card glass"><div class="step-num neon-cyan">01</div><div class="step-bar" style="background:#00d4ff"></div><div class="step-title neon-cyan">Enter Any Topic</div><div class="step-desc">Type any technology, field, or scientific question into the intelligence engine.</div></div>
+      <div class="step-card glass"><div class="step-num" style="color:#0066ff">02</div><div class="step-bar" style="background:#0066ff"></div><div class="step-title" style="color:#0066ff">Multi-Source Fetch</div><div class="step-desc">Pulls from arXiv, Semantic Scholar, CrossRef & PubMed simultaneously.</div></div>
+      <div class="step-card glass"><div class="step-num neon-purple">03</div><div class="step-bar" style="background:#bf00ff"></div><div class="step-title neon-purple">RAG + Semantic AI</div><div class="step-desc">Papers embedded, semantically ranked, and cross-analyzed for contradictions.</div></div>
+      <div class="step-card glass"><div class="step-num neon-green">04</div><div class="step-bar" style="background:#00ff88"></div><div class="step-title neon-green">Groq AI Synthesis</div><div class="step-desc">LLaMA 3.3 70B generates your full intelligence report in seconds.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features" style="background:rgba(5,10,20,0.4)">
+  <div class="section-inner">
+    <p class="section-label neon-cyan" style="text-align:center">CORE INTELLIGENCE MODULES</p>
+    <h2 class="section-title">Not a paper summarizer.<br><span class="neon-cyan">A scientific OS.</span></h2>
+    <div class="grid-3">
+      <div class="feature-card glass"><div class="feature-icon">⚡</div><div class="feature-title">Breakthrough Detection</div><div class="feature-desc">Automatically clusters major discoveries with momentum scores and impact levels.</div></div>
+      <div class="feature-card glass"><div class="feature-icon">🔀</div><div class="feature-title">Contradiction Analysis</div><div class="feature-desc">Detects conflicting research claims with credibility scoring and resolution paths.</div></div>
+      <div class="feature-card glass"><div class="feature-icon">🔭</div><div class="feature-title">Future Forecasting</div><div class="feature-desc">AI-powered technology adoption timelines with explicit confidence scores.</div></div>
+      <div class="feature-card glass"><div class="feature-icon">💡</div><div class="feature-title">Startup Generator</div><div class="feature-desc">Turns research gaps into actionable startup ideas with full market sizing.</div></div>
+      <div class="feature-card glass"><div class="feature-icon">📊</div><div class="feature-title">Intelligence Scores</div><div class="feature-desc">6-axis scoring: momentum, velocity, commercial potential and more.</div></div>
+      <div class="feature-card glass"><div class="feature-icon">⏱️</div><div class="feature-title">Research Timeline</div><div class="feature-desc">Visual evolution map from theory to commercialization stage.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="section" id="pricing">
+  <div class="section-inner">
+    <p class="section-label neon-cyan" style="text-align:center">PRICING</p>
+    <h2 class="section-title">Intelligence at Every Scale</h2>
+    <div class="pricing-grid">
+      <div class="pricing-card glass">
+        <div class="plan-name">ANALYST</div>
+        <div class="plan-price">$49<span>/mo</span></div>
+        <div class="plan-desc">For individual researchers and analysts.</div>
+        <ul class="plan-features"><li>50 intelligence reports/mo</li><li>All 4 research sources</li><li>Breakthrough detection</li><li>Basic forecasting</li><li>PDF exports</li></ul>
+        <button class="btn btn-cyan" style="width:100%;justify-content:center">Get Started</button>
+      </div>
+      <div class="pricing-card glass popular">
+        <div class="popular-badge">MOST POPULAR</div>
+        <div class="plan-name">INTELLIGENCE</div>
+        <div class="plan-price">$149<span>/mo</span></div>
+        <div class="plan-desc">For teams and innovation labs.</div>
+        <ul class="plan-features"><li>Unlimited reports</li><li>Contradiction analysis</li><li>Startup opportunity engine</li><li>API access</li><li>Team workspace</li><li>Priority Groq processing</li></ul>
+        <button class="btn btn-purple" style="width:100%;justify-content:center">Get Started</button>
+      </div>
+      <div class="pricing-card glass">
+        <div class="plan-name">ENTERPRISE</div>
+        <div class="plan-price">Custom</div>
+        <div class="plan-desc">For corporations and governments.</div>
+        <ul class="plan-features"><li>Custom data sources</li><li>On-premise deployment</li><li>White-label options</li><li>Dedicated support</li><li>Custom AI fine-tuning</li><li>SLA guarantee</li></ul>
+        <button class="btn btn-green" style="width:100%;justify-content:center">Contact Us</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq" style="background:rgba(5,10,20,0.4)">
+  <div class="section-inner" style="max-width:720px">
+    <p class="section-label neon-cyan" style="text-align:center">FAQ</p>
+    <h2 class="section-title">Common Questions</h2>
+    <div id="faqList"></div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="nav-logo"><div class="nav-logo-icon">◎</div>RESEARCH RADAR AI</div>
+  <div class="footer-links"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Docs</a><a href="#">API</a></div>
+  <div class="footer-copy">© 2025 Research Radar AI · Mission Control for Global Innovation</div>
+</footer>
+
+</div><!-- /#mainContent -->
+
+<script src="config.js"></script>
+<script src="js/main.js"></script>
+<script>
+/* ================================================================
+   AUTH LOGIC — index.html
+   Google Sign In + Email Sign In/Up + Sign Out + Auth Guard
+================================================================ */
+
+// ── PASTE YOUR GOOGLE CLIENT ID HERE ──────────────────────────
+const GOOGLE_CLIENT_ID = CONFIG.GOOGLE_CLIENT_ID;
+// ── Storage helpers ───────────────────────────────────────────
+const AuthStore = {
+  save(user)    { localStorage.setItem('rr_user', JSON.stringify(user)); },
+  get()         { try { return JSON.parse(localStorage.getItem('rr_user')); } catch(e) { return null; } },
+  clear()       { localStorage.removeItem('rr_user'); },
+  getAccounts() { try { return JSON.parse(localStorage.getItem('rr_accounts') || '[]'); } catch(e) { return []; } },
+  saveAccounts(a){ localStorage.setItem('rr_accounts', JSON.stringify(a)); }
+};
+
+// ── On page load ──────────────────────────────────────────────
+window.addEventListener('load', () => {
+  const user = AuthStore.get();
+  if (user) { showMainContent(user); return; }
+  // Init Google one-tap if client ID set
+  if (window.google && GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+  }
+});
+
+// ── Google Sign In ────────────────────────────────────────────
+function handleGoogleSignIn() {
+  if (GOOGLE_CLIENT_ID === 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+    showError('Set your Google Client ID in index.html to enable Google login. Email login works right now.');
+    return;
+  }
+  google.accounts.id.prompt();
+}
+
+function handleGoogleCredential(response) {
+  try {
+    const payload = JSON.parse(atob(response.credential.split('.')[1]));
+    const user = { name: payload.name, email: payload.email, photo: payload.picture, provider: 'google' };
+    AuthStore.save(user);
+    showMainContent(user);
+  } catch(e) {
+    showError('Google sign-in failed. Please try again.');
+  }
+}
+
+// ── Email Sign In ─────────────────────────────────────────────
+function handleEmailSignIn() {
+  const email    = document.getElementById('siEmail').value.trim();
+  const password = document.getElementById('siPassword').value;
+  clearMessages();
+  if (!email || !password) { showError('Please fill in all fields.'); return; }
+  const accounts = AuthStore.getAccounts();
+  const found    = accounts.find(u => u.email === email && u.password === btoa(password));
+  if (!found) { showError('Invalid email or password.'); return; }
+  const user = { name: found.name, email: found.email, photo: null, provider: 'email' };
+  AuthStore.save(user);
+  showMainContent(user);
+}
+
+// ── Email Sign Up ─────────────────────────────────────────────
+function handleEmailSignUp() {
+  const name     = document.getElementById('suName').value.trim();
+  const email    = document.getElementById('suEmail').value.trim();
+  const password = document.getElementById('suPassword').value;
+  clearMessages();
+  if (!name || !email || !password) { showError('Please fill in all fields.'); return; }
+  if (password.length < 6) { showError('Password must be at least 6 characters.'); return; }
+  const accounts = AuthStore.getAccounts();
+  if (accounts.find(u => u.email === email)) { showError('An account with this email already exists.'); return; }
+  accounts.push({ name, email, password: btoa(password) });
+  AuthStore.saveAccounts(accounts);
+  const user = { name, email, photo: null, provider: 'email' };
+  AuthStore.save(user);
+  showSuccess('Account created! Welcome aboard.');
+  setTimeout(() => showMainContent(user), 600);
+}
+
+// ── Sign Out ──────────────────────────────────────────────────
+function handleSignOut() {
+  AuthStore.clear();
+  if (window.google) google.accounts.id.disableAutoSelect();
+  document.getElementById('mainContent').style.display = 'none';
+  document.getElementById('authOverlay').classList.add('show');
+}
+
+// ── Show main content ─────────────────────────────────────────
+function showMainContent(user) {
+  document.getElementById('authOverlay').classList.remove('show');
+  document.getElementById('mainContent').style.display = 'block';
+  // Update nav
+  const navInfo  = document.getElementById('navUserInfo');
+  const navPhoto = document.getElementById('navUserPhoto');
+  const navName  = document.getElementById('navUserName');
+  if (navInfo) {
+    navInfo.style.display = 'flex';
+    navName.textContent = user.name || user.email;
+    if (user.photo) { navPhoto.src = user.photo; navPhoto.style.display = 'block'; }
+    else { navPhoto.style.display = 'none'; }
+  }
+}
+
+// ── Tab switch ────────────────────────────────────────────────
+function switchAuthTab(tab) {
+  document.getElementById('formSignin').style.display = tab === 'signin' ? 'block' : 'none';
+  document.getElementById('formSignup').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('tabSignin').className = 'auth-tab' + (tab === 'signin' ? ' active' : '');
+  document.getElementById('tabSignup').className = 'auth-tab' + (tab === 'signup' ? ' active' : '');
+  clearMessages();
+}
+
+function showError(msg)   { document.getElementById('authError').textContent = msg; document.getElementById('authSuccess').textContent = ''; }
+function showSuccess(msg) { document.getElementById('authSuccess').textContent = msg; document.getElementById('authError').textContent = ''; }
+function clearMessages()  { document.getElementById('authError').textContent = ''; document.getElementById('authSuccess').textContent = ''; }
+</script>
+</body>
+</html>

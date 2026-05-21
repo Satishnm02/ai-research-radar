@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head><title>Authenticating...</title></head>
+<body>
+<script>
+  // This page receives the Google OAuth token from the popup
+  // and sends it back to the parent window (index.html)
+  const hash   = window.location.hash.substring(1);
+  const params = new URLSearchParams(hash);
+  const token  = params.get('access_token');
+  const error  = params.get('error');
+
+  if (token) {
+    window.opener?.postMessage({ type: 'GOOGLE_AUTH_SUCCESS', token }, '*');
+  } else {
+    window.opener?.postMessage({ type: 'GOOGLE_AUTH_ERROR', error }, '*');
+  }
+  window.close();
+</script>
+</body>
+</html>
